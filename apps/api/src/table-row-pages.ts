@@ -9,13 +9,11 @@ import {
 } from "@edgeever/shared";
 import type { AuditActor } from "./api-context";
 import { AppError } from "./app-error";
-import { notebookExists } from "./notebook-service";
 import { segmentSearchText } from "./memo-search-index";
 import { tableConflict } from "./shared-table-store";
 import type { DatabaseAdapter, PreparedStatementAdapter } from "./storage-contract";
 import {
   assertNotebookAccess,
-  hasNotebook,
   memoNotebookAccessSql,
   notebookAccessBinds,
   parseNotebookAccessJson,
@@ -108,8 +106,6 @@ export type OpenTableRowPageDependencies = {
   readPageRow: typeof import("./memo-service").readPageRow;
 };
 
-export const pageNotebookUnavailable = () => new AppError("row_page_notebook_unavailable", "Choose a writable notebook for new row notes.", 409);
-
 export const openTableRowPage = async (
   db: DatabaseAdapter,
   workspaceId: string,
@@ -173,25 +169,20 @@ export const openTableRowPage = async (
   const existing = await linked();
   if (existing) return { memo: existing, created: false };
 
-  const destination = () => db.prepare("SELECT page_notebook_id FROM memos WHERE workspace_id = ? AND id = ?")
-    .bind(workspaceId, tableId).first<{ page_notebook_id: string | null }>();
-  const configured = (await destination())?.page_notebook_id ?? null;
-  const notebookId = configured ?? row.notebookId;
-  if (!hasNotebook(access, "write", notebookId)) throw pageNotebookUnavailable();
   const title = rowPageTitle(row.record.cells[row.pageField.id]);
   try {
     const memo = await createMemoRecord(
       db,
       workspaceId,
-      { notebookId, title },
+      { notebookId: row.notebookId, title },
       actor,
       actorLabel,
       (id) => [
         db.prepare(
           `INSERT INTO ee_table_assertion SELECT 0 WHERE NOT EXISTS (
             SELECT 1 FROM memos m JOIN memo_contents mc ON mc.memo_id = m.id
-            WHERE m.workspace_id = ? AND m.id = ? AND m.notebook_id = ? AND m.is_deleted = 0 AND mc.revision = ? AND m.page_notebook_id IS ?)`,
-        ).bind(workspaceId, tableId, row.notebookId, row.revision, configured),
+            WHERE m.workspace_id = ? AND m.id = ? AND m.notebook_id = ? AND m.is_deleted = 0 AND mc.revision = ?)`,
+        ).bind(workspaceId, tableId, row.notebookId, row.revision),
         db.prepare("UPDATE memos SET row_table_id = ?, row_record_id = ? WHERE workspace_id = ? AND id = ?")
           .bind(tableId, recordId, workspaceId, id),
       ],
@@ -200,8 +191,6 @@ export const openTableRowPage = async (
   } catch (error) {
     const winner = await linked();
     if (winner) return { memo: winner, created: false };
-    if (configured && !await notebookExists(db, workspaceId, configured)) throw pageNotebookUnavailable();
-    if ((await destination())?.page_notebook_id !== configured) throw tableConflict();
     const latest = await readPageRow(db, workspaceId, tableId, recordId);
     if (!latest || latest.revision !== row.revision || latest.notebookId !== row.notebookId) throw tableConflict();
     throw error;

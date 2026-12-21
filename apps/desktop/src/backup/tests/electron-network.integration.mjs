@@ -165,9 +165,7 @@ const roundTrip = async ({ stage, directory, cleanup, address, baseline, runElec
   expect(mutableCacheHeaders).toHaveLength(exportCount);
   expect(mutableCacheHeaders.every(({ cacheControl }) => cacheControl?.includes("private") && cacheControl.includes("max-age=3600"))).toBe(true);
   // Only the streaming restore's part count grows with the fixture size.
-  // Includes the four seeded demo cover attachments (source reads + restore
-  // uploads), in addition to the two fixture attachments.
-  const fixedRequests = repeatedExport ? 81 : 60;
+  const fixedRequests = repeatedExport ? 61 : 44;
   expect(paths, JSON.stringify(paths)).toHaveLength(fixedRequests + Math.ceil(bytes.length / RESOURCE_UPLOAD_PART_BYTES));
 };
 

@@ -91,12 +91,6 @@ html[data-edgeever-extension-theme] body {
   background: var(--workspace-sidebar);
 }
 
-.edgeever-activity-bar {
-  --workspace-selection: var(--workspace-sidebar-selection);
-  border-color: var(--workspace-divider);
-  background: var(--workspace-sidebar);
-}
-
 .edgeever-create-memo-split {
   container-type: inline-size;
 }
@@ -232,10 +226,6 @@ html[data-edgeever-extension-theme] body {
 
   .edgeever-workspace-grid--single-right {
     grid-template-columns: var(--notebook-sidebar-width) minmax(0, 1fr);
-  }
-
-  .edgeever-workspace-grid--memo-and-editor {
-    grid-template-columns: var(--memo-list-width) minmax(0, 1fr);
   }
 
   .edgeever-workspace-selection-desktop {

@@ -42,7 +42,6 @@ import type { DatabaseAdapter } from "./storage-contract";
 import type { initiateResourceRestoreUpload as initiateResourceRestoreUploadService } from "./resource-upload-service";
 
 export type BackupMemoDetailRow = {
-  page_notebook_id?: string | null;
   id: string;
   notebook_id: string;
   title: string | null;
@@ -150,7 +149,7 @@ const sharedBackupBody = (alias: string, compact: boolean) => ["content_json", "
 const memoExportSelectSql = (compact = false) => `SELECT m.id, m.notebook_id, m.title, m.excerpt, m.tags_json, m.is_pinned,
             m.is_archived, m.is_deleted, m.created_at, m.updated_at, m.deleted_at, mc.revision,
             ${sharedBackupBody("mc", compact)}, mc.content_hash, mc.shared_table_revision,
-            m.source_memo_ids, m.merge_source_count, m.merged_into_memo_id, m.row_table_id, m.row_record_id, m.page_notebook_id${compact ? ", EXISTS(SELECT 1 FROM memo_revisions r WHERE r.memo_id = m.id) AS has_history" : ""}
+            m.source_memo_ids, m.merge_source_count, m.merged_into_memo_id, m.row_table_id, m.row_record_id${compact ? ", EXISTS(SELECT 1 FROM memo_revisions r WHERE r.memo_id = m.id) AS has_history" : ""}
      FROM memos m
      INNER JOIN memo_contents_for_read mc ON mc.memo_id = m.id`;
 const MEMO_EXPORT_SELECT_SQL = memoExportSelectSql();
@@ -310,11 +309,6 @@ export const registerBackupRoutes = (
       : null;
   };
 
-  const backupMemo = (row: BackupMemoDetailRow) => ({
-    ...dependencies.mapMemoDetail(row),
-    ...(row.page_notebook_id ? { pageNotebookId: row.page_notebook_id } : {}),
-  });
-
   app.get("/api/v1/backups/state", async (context) => {
     const denied = requireScopes(context, "read:memos", "read:resources");
     if (denied) return denied;
@@ -402,7 +396,7 @@ export const registerBackupRoutes = (
       const page = rows.results.slice(0, limit);
       const selected = chunked ? page : await hydrateSharedMemoRows(database, workspaceId, page);
       ids = rows.results.map((row) => row.id);
-      result = { memos: selected.map(backupMemo), ...await readBackupRelations(database, workspaceId, selected.map((row) => row.id), !chunked),
+      result = { memos: selected.map(dependencies.mapMemoDetail), ...await readBackupRelations(database, workspaceId, selected.map((row) => row.id), !chunked),
         ...(chunked ? { tableHistoryDeltas: true, memosWithHistory: page.filter((row) => row.has_history).map((row) => row.id) } : {}) };
     } else if (kind === "revisions") {
       if (!memoId) return badRequest(context, "A backup memo ID is required.");
@@ -499,7 +493,7 @@ export const registerBackupRoutes = (
 
     const totalCount = totalRow?.count ?? page.length;
     return context.json({
-      memos: page.map(backupMemo),
+      memos: page.map(dependencies.mapMemoDetail),
       resources,
       revisions,
       ...(includeTotal ? { totalCount } : {}),

@@ -261,7 +261,6 @@ var PLUGIN_PERMISSIONS = [
   "network",
   "network:public",
   "ai:generate",
-  "agent-sessions:read",
   "storage",
   "secrets",
   "schedules",
@@ -801,11 +800,6 @@ var PLUGIN_WINDOW_MATERIALS = [
   "sidebar",
   "hud"
 ];
-var PLUGIN_AGENT_SESSION_SOURCES = [
-  "claude-code",
-  "codex",
-  "antigravity"
-];
 var PLUGIN_API_ERROR_CODES = [
   "NOTE_CONFLICT",
   "RESOURCE_CONFLICT",
@@ -856,6 +850,5 @@ export {
   PLUGIN_EDITOR_ACTION_ICONS,
   PLUGIN_API_VERSION,
   PLUGIN_API_ERROR_CODES,
-  PLUGIN_AGENT_SESSION_SOURCES,
   MARKETPLACE_REGISTRY_VERSION
 };

@@ -65,12 +65,10 @@ export const useMobileEditorResourceActions = ({
   const saveResourceAs = useCallback(async (target: MobileResourceTarget, hooks?: MobileResourceTransferHooks) => {
     if (!client) throw new Error(getMobileCatalog(resolvedLocale).mobile.common.resourceUnavailable);
     const result = await saveMobileResourceAs(client, target, { baseUrl: sessionBaseUrl ?? baseUrl, token }, hooks);
-    if (result.kind === "downloads" || result.kind === "saf") {
+    if (result.kind === "saf") {
       Alert.alert(
         getMobileCatalog(resolvedLocale).mobile.common.downloaded,
-        formatMobileCopy(getMobileCatalog(resolvedLocale).mobile.common.savedFile, {
-          filename: result.displayPath ?? result.filename,
-        }),
+        formatMobileCopy(getMobileCatalog(resolvedLocale).mobile.common.savedFile, { filename: result.filename }),
       );
     }
   }, [baseUrl, client, resolvedLocale, sessionBaseUrl, token]);

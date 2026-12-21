@@ -21,7 +21,6 @@ import { createLocalEditSession } from "@/components/editor/editor-pane-helpers"
 import { api, ApiRequestError, getConfiguredDesktopApiBaseUrl } from "@/lib/api";
 import { EDITOR_LOCAL_SAVE_DELAY_MS } from "@/lib/app-helpers";
 import { localDb } from "@/lib/local-db";
-import { usePageNotebookSave } from "./TablePageNotebook";
 import { isLocalMemoId } from "@/lib/local-mirror";
 import type { EdgeEverRepository } from "@/lib/repository";
 import { advanceStructuredMemoSyncBase, retainNewerStructuredMemoSyncBase } from "@/lib/structured-memo-sync";
@@ -147,7 +146,6 @@ export function useTablePersistence({
   const pendingUploadIdsRef = useRef(new Set<string>());
   const [attachmentUploads, setAttachmentUploads] = useState<Map<string, AttachmentUploadState>>(() => new Map());
   const savingRef = useRef(false);
-  const pageNotebook = usePageNotebookSave(memo.id);
   const pendingSave = useRef<Promise<boolean> | null>(null);
   const savedDraftRef = useRef<TableDraft | null>(parsed ? { title: memo.title ?? "", document: parsed } : null);
   const saveRef = useRef<() => void>(() => undefined);
@@ -377,13 +375,10 @@ export function useTablePersistence({
     setOpening(recordId);
     setSaveError(null);
     try {
-      const destination = pageNotebook.wait();
-      if (destination && !await destination) return;
       if (savingRef.current) await pendingSave.current;
       if (await save()) await onOpenPage(memo.id, recordId);
     } catch (error) {
       const code = error instanceof ApiRequestError ? error.code : null;
-      if (code === "row_page_notebook_unavailable") return pageNotebook.reportUnavailable();
       setSaveError(code === "row_page_trashed" ? t("structuredTable.pageTrashed")
         : code === "row_page_offline" ? t("structuredTable.pageOffline")
         : code === "row_page_pending" ? t("structuredTable.unsaved")
@@ -455,7 +450,6 @@ export function useTablePersistence({
     draftRef,
     dirty,
     saving,
-    pageNotebook,
     savingRef,
     saveError,
     setSaveError,

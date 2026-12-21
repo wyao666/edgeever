@@ -1,4 +1,3 @@
-import { TablePageNotebook, type PageNotebookProps } from "./TablePageNotebook";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -88,14 +87,13 @@ export function fitTableColumn(field: TableField, rows: TableRecord[]) {
 }
 
 export type TableFieldEditorProps = {
-  pageNotebook?: PageNotebookProps;
   document: TableDocument;
   field?: TableField;
   readOnly: boolean;
   commit: (next: TableDocument, formula?: boolean) => Promise<boolean>;
 };
 
-export function TableFieldHeader({ pageNotebook, document, field, readOnly, commit, iconOnly }: TableFieldEditorProps & { iconOnly?: boolean }) {
+export function TableFieldHeader({ document, field, readOnly, commit, iconOnly }: TableFieldEditorProps & { iconOnly?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [tooltipOpen, setTooltipOpen] = useState(false);
@@ -141,13 +139,13 @@ export function TableFieldHeader({ pageNotebook, document, field, readOnly, comm
     <Popover open={open} onOpenChange={setOpen}>
       {trigger}
       <PopoverContent align={field ? "start" : "end"} aria-label={title} className="w-72 max-w-[calc(100vw-1rem)] space-y-2 rounded-lg border-slate-200 bg-card p-3 shadow-md">
-        {open && <TableFieldEditor pageNotebook={pageNotebook} document={document} field={field} commit={commit} close={() => setOpen(false)} />}
+        {open && <TableFieldEditor document={document} field={field} commit={commit} close={() => setOpen(false)} />}
       </PopoverContent>
     </Popover>
   );
 }
 
-export function TableFieldEditor({ pageNotebook, document, field, commit, close }: Omit<TableFieldEditorProps, "readOnly"> & { close: () => void }) {
+export function TableFieldEditor({ document, field, commit, close }: Omit<TableFieldEditorProps, "readOnly"> & { close: () => void }) {
   const { t } = useTranslation();
   const computed = !!field && Object.hasOwn(document.computed ?? {}, field.id);
   const [name, setName] = useState(field?.name ?? "");
@@ -300,7 +298,6 @@ export function TableFieldEditor({ pageNotebook, document, field, commit, close 
               onCheckedChange={(checked) => void save(() => setTablePageField(document, checked ? field.id : null), true)}
             />
           </label>
-          {field.page && pageNotebook && <TablePageNotebook {...pageNotebook} />}
           {otherPageField && (
             <p className="px-2.5 text-[11px] leading-snug text-muted-foreground">
               {t("structuredTable.pageEntrySwitchHint", { name: otherPageField.name })}
